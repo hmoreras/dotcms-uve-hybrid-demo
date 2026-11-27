@@ -526,7 +526,7 @@ async function ensureReader(siteId) {
       firstName: 'Frontend',
       lastName: 'Reader',
       email: READER_EMAIL,
-      password: randomBytes(24).toString('base64url'),
+      password: randomPassword(),
       active: true,
     })).entity;
     userId = u.userID ?? u.userId ?? u.id;
@@ -565,6 +565,184 @@ async function ensureUve(siteId) {
   done(`${SITE_NAME} -> ${PREVIEW_URL} (the preview instance; the public one is never framed)`);
 }
 
+// ---------------------------------------------------------------- editorial team
+
+/**
+ * Two back-office users so the demo isn't run as an admin:
+ *  - marketer: edits in UVE, and can publish directly or send to review.
+ *  - reviewer: gets "Send for review" tasks and approves (publishes) or rejects them.
+ * Both only see this site, through roles with the editor menus. Passwords are random and never
+ * printed: set them in dotAdmin (Settings > Users) before the demo.
+ */
+const TEAM = [
+  { key: 'marketer', email: `marketer@${SITE_NAME}`, firstName: 'Maria', lastName: 'Marketer', role: 'Northpoint Marketer' },
+  { key: 'reviewer', email: `reviewer@${SITE_NAME}`, firstName: 'Rafa', lastName: 'Reviewer', role: 'Northpoint Reviewer' },
+];
+const TEAM_LAYOUTS = ['Site', 'Content', 'Digital Assets', 'Dashboard'];
+const WORKFLOW_NAME = 'Northpoint Approval';
+const uuid = () => crypto.randomUUID();
+// Random and never shown. Meets the strictest dotCMS policy (15-64 chars, upper, lower, digit, symbol).
+const randomPassword = () => `${randomBytes(24).toString('base64url')}aZ7!`;
+
+// Roles created here have no parent, so they are in the root list (/_search misses them).
+async function findRole(name) {
+  return ((await api('GET', '/api/v1/roles')).entity ?? []).find((r) => r.name === name);
+}
+
+async function ensureRoles(siteId) {
+  step('Editorial roles');
+  const layouts = (await api('GET', '/api/v1/roles/layouts')).entity;
+  const layoutIds = TEAM_LAYOUTS.map((n) => layouts.find((l) => l.name === n)?.id).filter(Boolean);
+  const roles = {};
+  for (const member of TEAM) {
+    // canEdit* = whether layouts, users and permissions may be assigned to this role (all needed here).
+    const form = {
+      roleName: member.role,
+      roleKey: member.role.toLowerCase().replace(/\s+/g, '-'),
+      description: `Northpoint demo: ${member.key} on ${SITE_NAME}`,
+      canEditUsers: true,
+      canEditPermissions: true,
+      canEditLayouts: true,
+    };
+    let role = await findRole(member.role);
+    if (role) {
+      role = (await api('PUT', `/api/v1/roles/${role.id}`, form)).entity ?? role;
+      skip(`${member.role} exists`);
+    } else {
+      role = (await api('POST', '/api/v1/roles', form)).entity;
+      done(`${member.role} created`);
+    }
+    roles[member.key] = role.id ?? role.roleId;
+    await api('POST', '/api/v1/roles/layouts', { roleId: roles[member.key], layoutIds });
+    // Read, edit and publish what lives on this site; read-only on the structure it renders with.
+    const RWP = ['READ', 'WRITE', 'PUBLISH'];
+    await api('PUT', `/api/v1/permissions/role/${roles[member.key]}/asset/${siteId}?cascade=true`, {
+      permissions: {
+        INDIVIDUAL: ['READ'], HOST: ['READ'], FOLDER: ['READ', 'WRITE', 'CAN_ADD_CHILDREN'],
+        CONTENT: RWP, PAGE: RWP, CONTAINER: ['READ'], TEMPLATE: ['READ'], TEMPLATE_LAYOUT: ['READ'],
+        // WRITE on a content type = create and edit its content (changing the type itself needs the Content Model menu).
+        CONTENT_TYPE: RWP,
+      },
+    });
+    done(`${member.role}: menus ${TEAM_LAYOUTS.join(', ')}; read/edit/publish on ${SITE_NAME}`);
+  }
+  return roles;
+}
+
+/**
+ * "Northpoint Approval" is the System Workflow plus a review step: Send for review (marketer,
+ * assigned to the reviewer role), then Approve and publish or Reject (reviewer). Publish stays
+ * available to anyone who can publish, so the marketer can still publish directly. Built from the
+ * target's own System Workflow export, so the special "anyone who can edit/publish" roles match.
+ */
+async function ensureWorkflow(roles) {
+  step(`Workflow "${WORKFLOW_NAME}"`);
+  const schemes = (await api('GET', '/api/v1/workflow/schemes')).entity;
+  const existing = schemes.find((s) => s.name === WORKFLOW_NAME && !s.archived);
+  if (existing) {
+    skip(`exists (${existing.id})`);
+    return existing.id;
+  }
+  const exp = (await api('GET', `/api/v1/workflow/schemes/${SYSTEM_WORKFLOW}/export`)).entity;
+  const w = exp.workflowObject;
+  const ids = new Map();
+  const id = (old) => (old && /^[0-9a-f-]{36}$/.test(old) ? (ids.get(old) ?? ids.set(old, uuid()).get(old)) : old);
+
+  const schemeId = id(SYSTEM_WORKFLOW);
+  const now = Date.now();
+  const scheme = { ...w.schemes[0], id: schemeId, name: WORKFLOW_NAME, variableName: 'NorthpointApproval', system: false, creationDate: now, modDate: now,
+    description: 'Northpoint demo: save, publish directly, or send for review' };
+  const steps = w.steps.map((s) => ({ ...s, id: id(s.id), schemeId, myOrder: s.name === 'Published' ? 3 : s.name === 'Archived' ? 4 : s.myOrder }));
+  const stepId = (name) => steps.find((s) => s.name === name).id;
+  const review = { ...steps[0], id: uuid(), name: 'In Review', myOrder: 2 };
+  steps.push(review);
+  const actions = w.actions.map((a) => ({ ...a, id: id(a.id), schemeId, nextStep: id(a.nextStep) }));
+  const actionClasses = w.actionClasses.map((c) => ({ ...c, id: id(c.id), actionId: id(c.actionId) }));
+  const actionClassParams = w.actionClassParams.map((p) => ({ ...p, id: id(p.id), actionClassId: id(p.actionClassId) }));
+  const actionSteps = w.actionSteps.map((s) => ({ ...s, actionId: id(s.actionId), stepId: id(s.stepId) }));
+  const permissions = exp.permissions.map((p) => ({ ...p, inode: id(p.inode) }));
+
+  const base = actions.find((a) => a.name === 'Save');
+  const editable = ['LOCKED', 'UNLOCKED', 'NEW', 'UNPUBLISHED', 'PUBLISHED', 'EDITING'];
+  const addAction = (name, { nextStep, showOn, classes, role, assign, commentable, inSteps }) => {
+    const action = { ...base, id: uuid(), name, nextStep, showOn, commentable: !!commentable, assignable: !!assign,
+      nextAssign: assign ?? base.nextAssign, order: 0 };
+    actions.push(action);
+    classes.forEach((clazz, order) => {
+      const template = w.actionClasses.find((c) => c.clazz.endsWith(`.${clazz}`));
+      actionClasses.push({ ...template, id: uuid(), actionId: action.id, order });
+    });
+    permissions.push({ ...exp.permissions[0], inode: action.id, roleId: role, permission: 1 });
+    inSteps.forEach((s, i) => actionSteps.push({ actionId: action.id, stepId: s, actionOrder: String(10 + i) }));
+    return action;
+  };
+  addAction('Send for review', { nextStep: review.id, showOn: editable, classes: ['SaveContentAsDraftActionlet', 'CheckinContentActionlet'],
+    role: roles.marketer, assign: roles.reviewer, commentable: true, inSteps: [stepId('New'), stepId('Draft'), stepId('Published')] });
+  addAction('Approve and publish', { nextStep: stepId('Published'), showOn: [...editable, 'LISTING'],
+    classes: ['SaveContentActionlet', 'PublishContentActionlet', 'CheckinContentActionlet'], role: roles.reviewer, inSteps: [review.id] });
+  addAction('Reject', { nextStep: stepId('Draft'), showOn: [...editable, 'LISTING'], classes: ['CheckinContentActionlet'],
+    role: roles.reviewer, assign: roles.marketer, commentable: true, inSteps: [review.id] });
+  // The reviewer can also fix small things while reviewing.
+  actionSteps.push({ actionId: actions.find((a) => a.name === 'Save').id, stepId: review.id, actionOrder: '20' });
+
+  await api('POST', '/api/v1/workflow/schemes/import', {
+    workflowObject: { ...w, schemes: [scheme], steps, actions, actionClasses, actionClassParams, actionSteps, schemeSystemActionWorkflowActionMappings: [] },
+    permissions,
+  });
+  // Default actions, so the REST "fire" calls (this seed, headless apps) keep working on these types.
+  const map = { NEW: 'Save', EDIT: 'Save', PUBLISH: 'Publish', UNPUBLISH: 'Unpublish', ARCHIVE: 'Archive', UNARCHIVE: 'Unarchive', DELETE: 'Delete', DESTROY: 'Destroy' };
+  for (const [systemAction, name] of Object.entries(map)) {
+    const action = actions.find((a) => a.name === name);
+    if (action) await api('PUT', '/api/v1/workflow/system/actions', { systemAction, actionId: action.id, schemeId });
+  }
+  done(`imported (${schemeId}): New, Draft, In Review, Published, Archived`);
+  return schemeId;
+}
+
+async function useWorkflowOnDemoTypes(schemeId) {
+  step(`Demo* content types use "${WORKFLOW_NAME}"`);
+  for (const def of CONTENT_TYPES) {
+    const type = (await api('GET', `/api/v1/contenttype/id/${def.variable}`)).entity;
+    const current = (type.workflows ?? []).map((wf) => wf.id);
+    if (current.length === 1 && current[0] === schemeId) {
+      skip(`${def.variable} already on it`);
+      continue;
+    }
+    await api('PUT', `/api/v1/contenttype/id/${type.id}`, { ...type, workflow: [schemeId] });
+    done(`${def.variable}`);
+  }
+}
+
+async function ensureTeamUsers(roles) {
+  step('Editorial users');
+  // The "Back-end User" role (dotAdmin login) is not a root role: take it from the admin running this seed.
+  const me = await api('GET', '/api/v1/users/current');
+  const backend = (await api('GET', `/api/v1/roles/users/${me.userId}`)).entity.find((r) => r.roleKey === 'DOTCMS_BACK_END_USER');
+  if (!backend) throw new Error('Back-end User role not found on the admin running the seed');
+  for (const member of TEAM) {
+    const found = (await api('GET', `/api/v1/users/filter?filter=${encodeURIComponent(member.email)}&per_page=20`)).entity
+      .find((u) => u.emailAddress === member.email);
+    let userId = found?.id;
+    if (userId) {
+      skip(`${member.email} exists`);
+    } else {
+      const u = (await api('POST', '/api/v1/users', {
+        firstName: member.firstName,
+        lastName: member.lastName,
+        email: member.email,
+        password: randomPassword(),
+        active: true,
+      })).entity;
+      userId = u.userID ?? u.userId ?? u.id;
+      done(`${member.email} created (set its password in dotAdmin > Settings > Users)`);
+    }
+    for (const roleId of [backend.id, roles[member.key]]) {
+      await api('POST', `/api/v1/roles/${roleId}/users/${userId}`, null, { ok: [200, 400, 409] });
+    }
+    done(`${member.email}: back-end user + ${member.role}`);
+  }
+}
+
 // ---------------------------------------------------------------- main
 
 console.log(`Seeding ${DOTCMS} (site ${SITE_NAME})`);
@@ -577,5 +755,9 @@ const containerId = await ensureContainer(siteId);
 const templateId = await ensureTemplate(siteId, containerId);
 await ensurePages(siteId, containerId, templateId, images);
 await ensureReader(siteId);
+const roles = await ensureRoles(siteId);
+const workflowId = await ensureWorkflow(roles);
+await useWorkflowOnDemoTypes(workflowId);
+await ensureTeamUsers(roles);
 await ensureUve(siteId);
 console.log(`\nDone. Editor: ${DOTCMS}/dotAdmin/#/edit-page/content?url=%2Fabout&language_id=1&mode=EDIT_MODE&host_id=${siteId}`);

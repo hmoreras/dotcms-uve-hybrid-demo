@@ -34,6 +34,8 @@ Por REST API, con un token de admin que **solo usa el seed**:
 | Páginas | `/about` y `/products/sv-200-smart-valve` |
 | Borradores | En `/about`, el intro (`DemoRichText`) y el título de la 2a sección: publicados y guardados otra vez **sin publicar**. En el producto, `DemoCustomHtml` existe **solo** como borrador |
 | Usuario lector | `frontend-reader@northpoint.local`, con **READ** sobre el site. Token de 90 días en `.env` (chmod 600). Para uno nuevo: `./demo.sh seed --rotate-token` |
+| Equipo editorial | Roles **Northpoint Marketer** y **Northpoint Reviewer**: menús Site, Content, Digital Assets y Dashboard; leer, editar y publicar en `northpoint.local` (incluye WRITE en los content types, que es lo que deja crear contenido de ese tipo). Usuarios `marketer@northpoint.local` y `reviewer@northpoint.local` con contraseña aleatoria que nadie conoce: **ponerla en dotAdmin > Settings > Users antes del demo** |
+| Workflow | **Northpoint Approval** (copia del System Workflow + paso *In Review*) en los 6 tipos `Demo*`. El marketer puede **Publish** directo o **Send for review** (se asigna al rol revisor); el revisor ve la tarea en Dashboard > Workflow y hace **Approve and publish** o **Reject**. Las acciones por defecto (NEW, EDIT, PUBLISH…) están mapeadas, así el seed y los `fire` por REST siguen funcionando. Las páginas siguen con System Workflow |
 | UVE | `dotema-config-v2` de `northpoint.local` apunta a `PREVIEW_URL` (:4102) |
 
 El seed es idempotente: lo que ya existe se salta, y los archivos VTL, el `widgetCode` y el custom field se resincronizan con el script. Para cambiar un widget: editar su `.vtl` en `seed/vtl/` y correr `./demo.sh seed`. Para recrear una página, borrarla en dotCMS y volver a correr el seed.

@@ -55,3 +55,9 @@ Para clientes con un frontend propio que todavía renderiza parte del sitio con 
 - Ningún borrador en :4100, ni siquiera pidiendo `mode=EDIT_MODE` al proxy. En `EDIT_MODE` (admin) sí están los 3.
 - Imágenes por el proxy `/dA` (200, webp). Headers CSP correctos en :4100 y :4102. Token lector escribiendo: 403.
 - Editor (Chrome): carga :4102 con borradores, etiquetas, datos del PIM y el `DemoCustomHtml` en borrador.
+
+## Equipo editorial (no hacer la demo como admin)
+- Entrar como `marketer@northpoint.local` (contraseña puesta antes en Settings > Users). Solo ve Site, Content, Digital Assets y Dashboard, y solo el site `northpoint.local`.
+- **Publicar directo:** editar una sección y **Publish**. Se ve en el sitio live.
+- **Con aprobación:** editar otra sección y **Send for review**. Queda en borrador y el marketer ya no tiene acciones sobre ella.
+- Entrar como `reviewer@northpoint.local` (otra ventana de incógnito): Dashboard > **Workflow** muestra la tarea; abrirla y **Approve and publish** (o **Reject**, vuelve a borrador para el marketer).
