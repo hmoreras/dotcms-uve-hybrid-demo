@@ -57,6 +57,7 @@ Basado en el spike de Nicolas Molina (Angular SSR con Express en Amplify). Una a
 
 - `amplify.yml` escribe esas variables a `.env` en el build (Amplify no se las pasa al compute de apps que no son Next.js) y corre `npm run build:amplify`, que arma `.amplify-hosting/` con `scripts/amplify-postbuild.mjs`.
 - `amplify/compute-entry.cjs` levanta el servidor en :3000 y pasa el host de CloudFront a `host`; `src/server.ts` ya acepta `*.amplifyapp.com`.
+- **PIM aparte (más realista):** una tercera app de Amplify con `APP_ROLE=pim` (sin variables de dotCMS) despliega solo el PIM mock (`scripts/amplify-pim.mjs`). En las apps public y preview, `PIM_URL=https://<host-del-pim>`: llaman a la API por red con `x-api-key`, y "Open in PIM" lleva a ese host.
 - Sin `PIM_URL`, el PIM mock corre dentro del mismo servidor en `/pim` (misma API key). En el lab, `demo.sh` sigue usando el PIM aparte en :4300.
 - Probar el paquete en local: `npm run build:amplify && PORT=3999 npm run start:amplify`.
 - Después del primer deploy: poner `PREVIEW_URL` y `PUBLIC_URL` con las URLs `https://main.<id>.amplifyapp.com` en el `seed.*.env` del ambiente y volver a correr el seed, para que el UVE abra la app de Amplify.

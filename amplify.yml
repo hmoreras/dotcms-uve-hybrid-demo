@@ -12,7 +12,8 @@ frontend:
         # Amplify does not pass console env vars to the compute of non-Next.js apps: write them to .env
         # (bundled only into the compute, never into the static files).
         - env | grep -E '^(DOTCMS_|APP_ROLE|NG_ALLOWED_HOSTS|PIM_)' > .env || true
-        - npm run build:amplify
+        # APP_ROLE=pim deploys only the mock PIM (its own host); public/preview deploy the Angular app.
+        - if [ "$APP_ROLE" = "pim" ]; then node scripts/amplify-pim.mjs; else npm run build:amplify; fi
   artifacts:
     baseDirectory: .amplify-hosting
     files:
