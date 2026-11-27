@@ -15,6 +15,7 @@ start() {
   npx ng build >/dev/null
   mkdir -p logs
   PIM_PORT=$PIM_PORT nohup node pim/server.mjs > logs/pim.log 2>&1 & echo $! > logs/pim.pid
+  export PIM_URL=${PIM_URL:-http://localhost:$PIM_PORT}
   APP_ROLE=public  PORT=$PUBLIC_PORT  nohup node dist/angular-ssr/server/server.mjs > logs/public.log 2>&1 & echo $! > logs/public.pid
   APP_ROLE=preview PORT=$PREVIEW_PORT nohup node dist/angular-ssr/server/server.mjs > logs/preview.log 2>&1 & echo $! > logs/preview.pid
   sleep 3; status

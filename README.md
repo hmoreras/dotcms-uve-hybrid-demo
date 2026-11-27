@@ -47,6 +47,20 @@ Probado el 2026-11-27 en un env de Cloud Control con **Clean (Empty Starter)** e
 4. El PIM mock también tiene que quedar accesible: el app lo llama con `PIM_URL`, y "Open in PIM" redirige a esa misma URL, así que debe abrirse desde el navegador.
 5. Para que el cliente lo abra sin tu máquina, hay que desplegar el app (Vercel, Render, etc.), cambiar `PREVIEW_URL`/`PUBLIC_URL` en `seed.env`, volver a correr el seed (actualiza la config de UVE y el custom field) y poner el host en `NG_ALLOWED_HOSTS`. **Pendiente, no probado todavía.**
 
+## Publicarlo en AWS Amplify Hosting
+Basado en el spike de Nicolas Molina (Angular SSR con Express en Amplify). Una app de Amplify por rol, las dos desde este repo y rama:
+
+| App | Variables de entorno |
+|---|---|
+| preview (la que abre el UVE) | `APP_ROLE=preview`, `DOTCMS_URL`, `DOTCMS_AUTH_TOKEN` (solo lectura), `DOTCMS_SITE_ID` |
+| public | `APP_ROLE=public` y las mismas tres de dotCMS |
+
+- `amplify.yml` escribe esas variables a `.env` en el build (Amplify no se las pasa al compute de apps que no son Next.js) y corre `npm run build:amplify`, que arma `.amplify-hosting/` con `scripts/amplify-postbuild.mjs`.
+- `amplify/compute-entry.cjs` levanta el servidor en :3000 y pasa el host de CloudFront a `host`; `src/server.ts` ya acepta `*.amplifyapp.com`.
+- Sin `PIM_URL`, el PIM mock corre dentro del mismo servidor en `/pim` (misma API key). En el lab, `demo.sh` sigue usando el PIM aparte en :4300.
+- Probar el paquete en local: `npm run build:amplify && PORT=3999 npm run start:amplify`.
+- Después del primer deploy: poner `PREVIEW_URL` y `PUBLIC_URL` con las URLs `https://main.<id>.amplifyapp.com` en el `seed.*.env` del ambiente y volver a correr el seed, para que el UVE abra la app de Amplify.
+
 ## Adaptarlo a otro cliente
 - **Textos, páginas y productos:** `PAGES` en `seed/seed.mjs` y `pim/products.json`.
 - **Marca:** `src/app/app.html` (header y footer) y `src/indexFile.html` (title).

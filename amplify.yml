@@ -1,0 +1,22 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm install 24
+        - nvm use 24
+        - node -v
+        - npm ci
+    build:
+      commands:
+        # Amplify does not pass console env vars to the compute of non-Next.js apps: write them to .env
+        # (bundled only into the compute, never into the static files).
+        - env | grep -E '^(DOTCMS_|APP_ROLE|NG_ALLOWED_HOSTS|PIM_)' > .env || true
+        - npm run build:amplify
+  artifacts:
+    baseDirectory: .amplify-hosting
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*

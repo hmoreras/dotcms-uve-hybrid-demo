@@ -11,15 +11,19 @@ import { config } from 'dotenv';
 import { createDotCMSClient } from '@dotcms/client';
 import { DotCMSPageRequestParams, DotErrorPage } from '@dotcms/types';
 
+import { createPim } from '../pim/pim.mjs';
+import pimProducts from '../pim/products.json';
+
 // Load environment variables from .env file
 config();
 
 /**
  * Angular SSR validates the incoming `host` header against an allowlist (SSRF protection).
- * Add the deployed host(s) with `NG_ALLOWED_HOSTS` (comma separated) without rebuilding.
+ * `*.amplifyapp.com` covers the AWS Amplify branch domains (amplify/compute-entry.cjs puts the
+ * CloudFront host into `host`). Add a custom domain with `NG_ALLOWED_HOSTS` (comma separated).
  * @see https://angular.dev/best-practices/security#preventing-server-side-request-forgery-ssrf
  */
-process.env['NG_ALLOWED_HOSTS'] = ['localhost', process.env['NG_ALLOWED_HOSTS']]
+process.env['NG_ALLOWED_HOSTS'] = ['localhost', '*.amplifyapp.com', process.env['NG_ALLOWED_HOSTS']]
   .filter(Boolean)
   .join(',');
 
@@ -67,17 +71,29 @@ app.use((_req, res, next) => {
 app.get('/data/role', (_req, res) => res.json({ role: ROLE }));
 
 /**
- * PIM: a separate REST API (pim/server.mjs in this demo) that dotCMS knows nothing about.
- * Only this server calls it, with an API key the browser never sees, and returns its JSON
- * to the app. dotCMS only stores a placeholder with the SKU.
+ * PIM: a REST API that dotCMS knows nothing about. Only this server calls it, with an API key
+ * the browser never sees, and returns its JSON to the app. dotCMS only stores a placeholder with
+ * the SKU. With PIM_URL it is a separate service (pim/server.mjs, :4300 in the lab); without it,
+ * the same mock is mounted here under /pim, so one deployment (e.g. one Amplify app) is enough.
  */
-const PIM_URL = (process.env['PIM_URL'] || 'http://localhost:4300').replace(/\/$/, '');
+const PIM_URL = process.env['PIM_URL']?.replace(/\/$/, '');
 const PIM_API_KEY = process.env['PIM_API_KEY'] || 'demo-pim-key';
+const pim = PIM_URL ? null : createPim(pimProducts, PIM_API_KEY);
+if (pim) {
+  app.use('/pim', (req, res, next) => (pim.handle(req, res, req.path) ? undefined : next()));
+}
 app.get('/data/pim/:sku', async (req, res) => {
   // The dotCMS edit form (custom field "PIM preview") reads this too, from the admin origin.
   res.setHeader('Access-Control-Allow-Origin', DOTCMS_ADMIN_ORIGIN);
+  const sku = req.params['sku'];
+  if (pim) {
+    const product = pim.find(sku);
+    return product
+      ? res.json({ source: 'PIM', ...product })
+      : res.status(404).json({ error: `SKU ${sku} not found in the PIM` });
+  }
   try {
-    const upstream = await fetch(`${PIM_URL}/api/products/${encodeURIComponent(req.params['sku'])}`, {
+    const upstream = await fetch(`${PIM_URL}/api/products/${encodeURIComponent(sku)}`, {
       headers: { 'x-api-key': PIM_API_KEY },
     });
     return res.status(upstream.status).json(await upstream.json());
@@ -86,7 +102,9 @@ app.get('/data/pim/:sku', async (req, res) => {
   }
 });
 // "Open in PIM" lands on the PIM's own screen.
-app.get('/pim-mock/:sku', (req, res) => res.redirect(`${PIM_URL}/products/${encodeURIComponent(req.params['sku'])}`));
+app.get('/pim-mock/:sku', (req, res) =>
+  res.redirect(`${PIM_URL ?? '/pim'}/products/${encodeURIComponent(req.params['sku'])}`),
+);
 
 /**
  * Asset proxy: images and files (/dA, /contentAsset) are served from this origin.

@@ -50,3 +50,4 @@ seed.*.env
 
 # Demo runtime
 /logs
+/.amplify-hosting
