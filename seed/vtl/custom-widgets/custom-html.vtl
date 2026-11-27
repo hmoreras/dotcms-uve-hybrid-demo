@@ -1,0 +1,4 @@
+## Demo Custom HTML: the editor pastes HTML; rendered as is.
+## $dotJSON.put("html", ...) sends the HTML inside the Page API (widgetCodeJSON), so headless apps and UVE get it in one request.
+#set($_ = $dotJSON.put("html", "$!{html}"))
+$!{html}

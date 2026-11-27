@@ -1,0 +1,62 @@
+## PIM preview (read-only) custom field.
+## Shows the PIM record for the SKU typed in another field of the same form, with a link
+## to open it in the PIM. Product data is never edited or stored in dotCMS.
+##
+## Reusable: set these before #dotParse in the field's value.
+##   $pimBaseUrl   base URL that serves /data/pim/:sku (JSON) and /pim-mock/:sku (PIM screen)
+##   $pimSkuField  variable of the field that holds the SKU (default: productSku)
+#if(!$UtilMethods.isSet($pimSkuField))#set($pimSkuField = "productSku")#end
+<div class="pim-preview" data-pim="$!{pimBaseUrl}" data-sku-field="$!{pimSkuField}"
+  style="font-family:system-ui,sans-serif;font-size:13px;line-height:1.5;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;background:#f8fafc;max-width:640px">Loading product from the PIM...</div>
+#[[
+<script>
+(function () {
+  var me = document.currentScript;
+  var box = me && me.previousElementSibling;
+  if (!box || !box.classList.contains('pim-preview')) {
+    var all = document.querySelectorAll('.pim-preview');
+    box = all[all.length - 1];
+  }
+  var doc = box.ownerDocument;
+  var PIM = box.getAttribute('data-pim');
+  var skuField = box.getAttribute('data-sku-field');
+  // New edit content: the form runs this field in an iframe and exposes DotCustomFieldApi.
+  // Legacy editor: the SKU input is in the same document.
+  var api = window.DotCustomFieldApi;
+  function sku() {
+    var v = api && api.get ? api.get(skuField) : (doc.getElementById(skuField) || {}).value;
+    return (v || '').trim();
+  }
+  // The iframe sizes itself at load, before the PIM answers: ask for the new height.
+  function resize() {
+    var h = doc.documentElement.scrollHeight;
+    if (window.DotIframeLoadDetector && window.DotIframeLoadDetector.sendHeightToParent) {
+      window.DotIframeLoadDetector.sendHeightToParent(h);
+    }
+  }
+  function esc(t) { var d = doc.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+  function load() {
+    var s = sku();
+    if (!PIM) { box.textContent = 'PIM preview is not configured ($pimBaseUrl is empty).'; resize(); return; }
+    if (!s) { box.textContent = 'Enter a SKU to see the product data from the PIM.'; resize(); return; }
+    fetch(PIM + '/data/pim/' + encodeURIComponent(s))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (p) {
+        if (!p) { box.textContent = 'SKU ' + s + ' was not found in the PIM.'; return; }
+        box.innerHTML = '<strong>' + esc(p.name) + '</strong> &middot; ' + esc(p.segment) + ' / ' + esc(p.category) + '<br>' +
+          p.specs.map(function (x) { return esc(x.label) + ': ' + esc(x.value); }).join(' &middot; ') +
+          '<br><span style="color:#64748b">Read-only. Product data is edited in the PIM, not in dotCMS.</span> ' +
+          '<a target="_blank" rel="noopener" href="' + PIM + '/pim-mock/' + encodeURIComponent(s) + '">Open in PIM &#8599;</a>';
+      })
+      .then(resize)
+      .catch(function () { box.textContent = 'The PIM is not reachable right now.'; resize(); });
+  }
+  function start() {
+    load();
+    if (api && api.onChangeField) api.onChangeField(skuField, load);
+    else doc.addEventListener('change', function (e) { if (e.target && e.target.id === skuField) load(); });
+  }
+  if (api && api.ready) api.ready(start); else setTimeout(start, 300);
+})();
+</script>
+]]#

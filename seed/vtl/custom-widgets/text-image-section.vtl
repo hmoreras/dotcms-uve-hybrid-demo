@@ -1,0 +1,9 @@
+## Demo Text Image Section: image and text side by side. Image Direction picks the side.
+## $dotJSON.put("html", ...) sends the HTML inside the Page API (widgetCodeJSON), so headless apps and UVE get it in one request.
+#set($img = "")
+#if($UtilMethods.isSet($image))#set($img = "/dA/${image}/image/900w")#end
+#set($dir = "row")
+#if("$!imageDirection" == "Right")#set($dir = "row-reverse")#end
+#define($html)<section class="vtl-tis" style="display:flex;flex-direction:${dir};gap:32px;align-items:center;padding:24px 0"><div style="flex:1"><img src="${img}" alt="" style="width:100%;border-radius:8px"/></div><div style="flex:1"><h3>$!{title}</h3>$!{description}#if($UtilMethods.isSet($ctaLabel))<p><a class="cta" href="#">$!{ctaLabel} &rarr;</a></p>#end</div></section>#end
+#set($_ = $dotJSON.put("html", "$html"))
+$html

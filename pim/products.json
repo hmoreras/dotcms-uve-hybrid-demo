@@ -1,0 +1,30 @@
+{
+  "_note": "MOCK PIM for the dotCMS TAM demo. Fictional products of a fictional company (Northpoint). Stands in for any product system that lives outside dotCMS: PIM, ERP, commerce catalog.",
+  "NP-VALVE-200": {
+    "sku": "NP-VALVE-200",
+    "name": "Northpoint SV-200 Smart Valve",
+    "segment": "Industrial",
+    "category": "Flow control",
+    "specs": [
+      { "label": "Connection", "value": "DN25 / 1 in" },
+      { "label": "Max. pressure", "value": "16 bar" },
+      { "label": "Body material", "value": "Stainless steel 316L" },
+      { "label": "Connectivity", "value": "Modbus, Bluetooth LE" }
+    ],
+    "sustainability": "98% recyclable by weight",
+    "lastSyncedFromErp": "2026-11-20T08:00:00Z"
+  },
+  "NP-SENSOR-S3": {
+    "sku": "NP-SENSOR-S3",
+    "name": "Northpoint S3 Flow Sensor",
+    "segment": "Industrial",
+    "category": "Sensors",
+    "specs": [
+      { "label": "Range", "value": "0.5 to 120 l/min" },
+      { "label": "Accuracy", "value": "±1%" },
+      { "label": "Power", "value": "24 V DC" }
+    ],
+    "sustainability": "Low-power mode, 0.4 W idle",
+    "lastSyncedFromErp": "2026-11-18T08:00:00Z"
+  }
+}

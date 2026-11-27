@@ -1,0 +1,5 @@
+## Demo Rich Text: free WYSIWYG content.
+## $dotJSON.put("html", ...) sends the HTML inside the Page API (widgetCodeJSON), so headless apps and UVE get it in one request.
+#define($html)<div class="vtl-rich-text">$!{content}</div>#end
+#set($_ = $dotJSON.put("html", "$html"))
+$html

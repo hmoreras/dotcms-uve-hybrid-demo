@@ -1,0 +1,340 @@
+<title>UVE for Hybrid Frontends</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --ground: #f5f6fa;
+    --surface: #ffffff;
+    --ink: #151a2d;
+    --muted: #59627a;
+    --line: #dcdfea;
+    --accent: #4338ca;
+    --accent-soft: #e8e7fb;
+    --native: #be123c;
+    --native-soft: #fde7ec;
+    --vtl: #a16207;
+    --vtl-soft: #fdf3d7;
+    --good: #15803d;
+    --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+    --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --ground: #0f1220; --surface: #171b2e; --ink: #e8eaf4; --muted: #9aa2bd; --line: #2b3150;
+      --accent: #a5a1ff; --accent-soft: #25235a; --native: #fb7190; --native-soft: #3d1624;
+      --vtl: #f2c14e; --vtl-soft: #352a0e; --good: #4ade80;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --ground: #0f1220; --surface: #171b2e; --ink: #e8eaf4; --muted: #9aa2bd; --line: #2b3150;
+    --accent: #a5a1ff; --accent-soft: #25235a; --native: #fb7190; --native-soft: #3d1624;
+    --vtl: #f2c14e; --vtl-soft: #352a0e; --good: #4ade80;
+  }
+  body { background: var(--ground); color: var(--ink); font: 16px/1.6 var(--body); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 48px 20px 72px; display: grid; gap: 56px; }
+  h1, h2, h3 { font-family: var(--display); line-height: 1.15; text-wrap: balance; margin: 0; }
+  h1 { font-size: clamp(2.1rem, 5vw, 3.2rem); font-weight: 700; letter-spacing: -0.02em; }
+  h2 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
+  h3 { font-size: 1.1rem; font-weight: 600; }
+  p { margin: 0; max-width: 68ch; }
+  .eyebrow { font: 500 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  .lede { font-size: 1.2rem; color: var(--muted); }
+  header { display: grid; gap: 14px; }
+  .meta { font: 13px var(--mono); color: var(--muted); }
+  section { display: grid; gap: 18px; }
+  code { font: 0.88em var(--mono); background: var(--accent-soft); color: var(--ink); padding: 1px 5px; border-radius: 4px; }
+  .diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
+  .diagram svg { display: block; min-width: 760px; width: 100%; height: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--ink); vertical-align: middle; margin-right: 8px; }
+  .legend .draft::before { border-top-color: var(--accent); border-top-width: 3px; }
+  .legend .data::before { border-top-style: dashed; border-top-color: var(--muted); }
+  .flows { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .flow { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; display: grid; gap: 10px; align-content: start; }
+  .flow ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 600; width: 32%; }
+  .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+  .kind { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; display: grid; gap: 10px; align-content: start; }
+  .tag { justify-self: start; font: 500 11px var(--mono); padding: 3px 10px; border-radius: 999px; }
+  .tag.native { background: var(--native-soft); color: var(--native); }
+  .tag.vtl { background: var(--vtl-soft); color: var(--vtl); }
+  .tag.data { background: var(--accent-soft); color: var(--accent); }
+  .kind p, .flow p { color: var(--muted); font-size: 15px; }
+  .path { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .stage { padding: 20px 22px; display: grid; gap: 8px; align-content: start; border-right: 1px solid var(--line); }
+  .stage:last-child { border-right: 0; }
+  .stage .when { font: 500 12px var(--mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+  .stage p { font-size: 15px; color: var(--muted); }
+  dl.qa { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+  dl.qa div { display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 24px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  dl.qa dt { font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
+  dl.qa dd { margin: 0; color: var(--muted); }
+  ul.notes { margin: 0; padding-left: 20px; display: grid; gap: 10px; max-width: 75ch; }
+  footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 18px; }
+  @media (max-width: 640px) {
+    dl.qa div { grid-template-columns: 1fr; gap: 6px; }
+    .stage { border-right: 0; border-bottom: 1px solid var(--line); }
+    .stage:last-child { border-bottom: 0; }
+  }
+  /* SVG tokens */
+  .d-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+  .d-app { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+  .d-cms { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+  .d-zone { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 5; }
+  .d-t { fill: var(--ink); font: 600 15px var(--body); }
+  .d-s { fill: var(--muted); font: 13px var(--body); }
+  .d-m { fill: var(--muted); font: 12px var(--mono); }
+  .d-zl { fill: var(--accent); font: 600 13px var(--mono); letter-spacing: .08em; }
+  .d-line { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+  .d-draft { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .d-data { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 5 4; }
+  .d-lbl { fill: var(--ink); font: 500 12.5px var(--body); }
+  .d-lbl-a { fill: var(--accent); font: 600 12.5px var(--body); }
+  .d-head { fill: var(--ink); }
+  .d-head-a { fill: var(--accent); }
+  .d-head-m { fill: var(--muted); }
+  .d-bg { fill: var(--surface); }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">dotCMS · Universal Visual Editor · headless</div>
+    <h1>UVE for hybrid frontends</h1>
+    <p class="lede">Turn on visual editing for an existing Angular SSR site that still renders part of its pages with VTL. Nothing is rewritten on day one, and the public site never gains an edit mode.</p>
+    <p class="meta">Reference architecture, built and tested in a working demo (fictional company "Northpoint") · dotCMS 26.11.18 · @dotcms/angular 26.11.18</p>
+  </header>
+
+  <section>
+    <h2>The shape of it</h2>
+    <p>One Angular build runs as two instances (see why below). The public one serves visitors and only ever asks dotCMS for published content. The preview one is the only thing the editor loads. Drafts never travel through the app's server: dotAdmin hands them to the preview iframe directly.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 960 560" role="img" aria-labelledby="dg-title dg-desc">
+        <title id="dg-title">Architecture diagram</title>
+        <desc id="dg-desc">Visitors reach the public app, which reads published pages from the dotCMS Page API through a read-only token. Editors log in to dotAdmin, which frames the preview app and sends it draft content by postMessage. Both apps read product data from the PIM on the server.</desc>
+        <defs>
+          <marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-head"/></marker>
+          <marker id="ha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-head-a"/></marker>
+          <marker id="hm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-head-m"/></marker>
+        </defs>
+
+        <!-- dotCMS zone -->
+        <rect x="610" y="34" width="330" height="390" rx="12" class="d-zone"/>
+        <text x="628" y="60" class="d-zl">DOTCMS</text>
+
+        <!-- Visitor -->
+        <rect x="20" y="70" width="150" height="70" rx="8" class="d-box"/>
+        <text x="40" y="100" class="d-t">Site visitor</text>
+        <text x="40" y="122" class="d-s">no login</text>
+
+        <!-- Public app -->
+        <rect x="250" y="50" width="250" height="140" rx="8" class="d-app"/>
+        <text x="270" y="80" class="d-t">Public app</text>
+        <text x="270" y="100" class="d-m">APP_ROLE=public</text>
+        <text x="270" y="128" class="d-s">Published content only</text>
+        <text x="270" y="148" class="d-s">Cannot be framed</text>
+        <text x="270" y="168" class="d-m">frame-ancestors 'self'</text>
+
+        <!-- Page API -->
+        <rect x="640" y="80" width="270" height="110" rx="8" class="d-cms"/>
+        <text x="660" y="110" class="d-t">Page API</text>
+        <text x="660" y="132" class="d-s">Read-only API user</text>
+        <text x="660" y="152" class="d-s">VTL widgets return their HTML</text>
+        <text x="660" y="172" class="d-m">widgetCodeJSON.html</text>
+
+        <!-- PIM -->
+        <rect x="20" y="300" width="150" height="90" rx="8" class="d-box"/>
+        <text x="40" y="330" class="d-t">PIM / ERP</text>
+        <text x="40" y="352" class="d-s">product data</text>
+        <text x="40" y="372" class="d-s">outside dotCMS</text>
+
+        <!-- Preview app -->
+        <rect x="250" y="290" width="250" height="140" rx="8" class="d-app"/>
+        <text x="270" y="320" class="d-t">Preview app</text>
+        <text x="270" y="340" class="d-m">APP_ROLE=preview</text>
+        <text x="270" y="368" class="d-s">Same build, same code</text>
+        <text x="270" y="388" class="d-s">Framed only by dotAdmin</text>
+        <text x="270" y="408" class="d-m">frame-ancestors dotAdmin</text>
+
+        <!-- dotAdmin -->
+        <rect x="640" y="290" width="270" height="110" rx="8" class="d-cms"/>
+        <text x="660" y="320" class="d-t">dotAdmin + UVE</text>
+        <text x="660" y="342" class="d-s">Login, permissions, workflow</text>
+        <text x="660" y="362" class="d-s">Holds the drafts</text>
+
+        <!-- Editor -->
+        <rect x="640" y="470" width="270" height="70" rx="8" class="d-box"/>
+        <text x="660" y="500" class="d-t">Content editor</text>
+        <text x="660" y="522" class="d-s">marketing, product teams</text>
+
+        <!-- one build, two instances -->
+        <path d="M375,192 V212" class="d-data"/>
+        <path d="M375,270 V288" class="d-data"/>
+        <text x="375" y="228" text-anchor="middle" class="d-lbl-a">Same build, deployed twice</text>
+        <text x="375" y="245" text-anchor="middle" class="d-lbl">One would work; two keep</text>
+        <text x="375" y="262" text-anchor="middle" class="d-lbl">the public site as it is today</text>
+
+        <!-- visitor -> public -->
+        <path d="M170,105 H248" class="d-line" marker-end="url(#h)"/>
+        <!-- public -> page api -->
+        <path d="M500,100 H638" class="d-line" marker-end="url(#h)"/>
+        <text x="516" y="86" class="d-lbl">LIVE, forced</text>
+        <!-- preview -> page api -->
+        <path d="M500,310 H560 V160 H638" class="d-line" marker-end="url(#h)"/>
+        <text x="567" y="226" class="d-lbl">LIVE</text>
+        <text x="567" y="242" class="d-lbl">too</text>
+        <!-- dotAdmin -> preview (drafts) -->
+        <path d="M638,375 H502" class="d-draft" marker-end="url(#ha)"/>
+        <text x="516" y="398" class="d-lbl-a">iframe +</text>
+        <text x="516" y="414" class="d-lbl-a">postMessage:</text>
+        <text x="516" y="430" class="d-lbl-a">drafts</text>
+        <!-- editor -> dotAdmin -->
+        <path d="M775,470 V402" class="d-line" marker-end="url(#h)"/>
+        <text x="785" y="442" class="d-lbl">logs in</text>
+        <!-- apps -> PIM -->
+        <path d="M250,360 H172" class="d-data" marker-end="url(#hm)"/>
+        <path d="M250,170 H95 V298" class="d-data" marker-end="url(#hm)"/>
+        <text x="104" y="232" class="d-lbl">SKU lookup,</text>
+        <text x="104" y="248" class="d-lbl">server side</text>
+      </svg>
+    </div>
+    <div class="legend">
+      <span>request</span>
+      <span class="draft">draft content (editor only)</span>
+      <span class="data">external data, read-only</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Why two instances, not one</h2>
+    <p>UVE works with a single instance: drafts reach the editor through <code>postMessage</code> and the proxy always asks for published content, so the same app opened inside UVE would show drafts only there. Two instances of the same build are a recommendation, not a requirement. They keep the public site exactly as it is today.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Concern</th><th>Public instance</th><th>Preview instance</th></tr></thead>
+        <tbody>
+          <tr><td>Who can frame it</td><td>Nobody (<code>frame-ancestors 'self'</code>), so no clickjacking</td><td>Only dotAdmin</td></tr>
+          <tr><td>Network access</td><td>Open to the internet</td><td>Can sit behind VPN or SSO: only logged-in editors use it</td></tr>
+          <tr><td>Caching</td><td>Aggressive CDN and SSR cache</td><td>No cache, so every edit shows at once</td></tr>
+          <tr><td>Deploys and load</td><td>Untouched by editor sessions</td><td>Ship and test editor changes here first</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>When one is enough:</strong> small sites or a first pilot. Point UVE at the public site and allow only dotAdmin to frame it (<code>frame-ancestors 'self' https://&lt;dotAdmin&gt;</code>). The read-only token on the server and the proxy that forces published content stay the same.</p>
+  </section>
+
+  <section>
+    <h2>Two requests, side by side</h2>
+    <div class="flows">
+      <div class="flow">
+        <h3>A visitor opens a page</h3>
+        <ol>
+          <li>The browser asks the public app for <code>/about</code>.</li>
+          <li>The app's server calls its own <code>/data/page</code> proxy, which accepts only <code>url</code> and <code>languageId</code>.</li>
+          <li>The proxy calls the Page API with the read-only token and <code>mode=LIVE</code>, whatever the browser sent.</li>
+          <li>Angular renders native components and VTL sections into one HTML response. Images come through the same origin.</li>
+        </ol>
+        <p>No token, no dotCMS URL, and no draft ever reaches the browser.</p>
+      </div>
+      <div class="flow">
+        <h3>An editor changes a section</h3>
+        <ol>
+          <li>The editor logs in to dotAdmin and opens the page in UVE.</li>
+          <li>dotAdmin frames the preview app. Its first paint is the published version.</li>
+          <li>UVE sends the working version (drafts included) to the iframe by <code>postMessage</code>, and the SDK re-renders.</li>
+          <li>Saving and publishing happen in dotAdmin, under the editor's own permissions and workflow.</li>
+        </ol>
+        <p>The app never holds write permissions. Edit controls live in dotAdmin.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Security controls</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Control</th><th>What it prevents</th></tr></thead>
+        <tbody>
+          <tr><td>Two instances: public and preview</td><td>The public site has no edit mode to switch on. UVE only knows the preview URL, which can also sit behind VPN or SSO.</td></tr>
+          <tr><td><code>frame-ancestors</code> per role</td><td>Nobody can frame the public site (clickjacking). Only dotAdmin can frame the preview instance.</td></tr>
+          <tr><td>Read-only API user, token on the server</td><td>A leaked request can't write: the user only has READ on the site, so a write returns 403. The token is never sent to the browser.</td></tr>
+          <tr><td>Proxy that forces <code>mode=LIVE</code></td><td>Drafts can't be read from outside the editor. dotCMS has no "published only" permission, so a READ token asking for <code>PREVIEW_MODE</code> would get drafts. The proxy is what blocks that, so it never forwards browser parameters.</td></tr>
+          <tr><td>Edit UI gated on the editor, not the URL</td><td>Opening the preview with <code>?mode=EDIT_MODE&amp;dotUVE=true</code> outside dotAdmin shows only published content: no labels, no drafts, no editor scripts.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Three kinds of section on one page</h2>
+    <p>A map from content type to component decides how each section renders. Anything not in the map falls back to the VTL/HTML renderer, on the public site and in the editor.</p>
+    <div class="kinds">
+      <div class="kind">
+        <span class="tag native">Angular component</span>
+        <h3>Native</h3>
+        <p>A content type mapped to an Angular component. It reads the same fields the VTL widget used, so editors don't notice the migration. Inline editing and drag and drop work as usual.</p>
+      </div>
+      <div class="kind">
+        <span class="tag vtl">VTL section</span>
+        <h3>Rendered by dotCMS</h3>
+        <p>The widget's VTL adds one line, <code>$dotJSON.put("html", $html)</code>, so its HTML arrives inside the Page API response. One request, and in the editor the section shows its draft. New widgets need no Angular deploy.</p>
+      </div>
+      <div class="kind">
+        <span class="tag data">Data-bound placeholder</span>
+        <h3>External data</h3>
+        <p>dotCMS stores only a reference (a SKU). Angular fills it from the PIM on the server. In the editor the data is read-only, with an "Open in PIM" shortcut and a preview in the edit form. No sync.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Migration path</h2>
+    <div class="path">
+      <div class="stage">
+        <span class="when">Day 1</span>
+        <h3>Turn UVE on</h3>
+        <p>Configure the UVE app to point at the preview instance. Every existing widget renders from VTL inside Angular and is editable right away.</p>
+      </div>
+      <div class="stage">
+        <span class="when">Section by section</span>
+        <h3>Go native when it pays</h3>
+        <p>Move a widget to Angular when it needs interactivity or performance: add one line to the component map and retire its VTL.</p>
+      </div>
+      <div class="stage">
+        <span class="when">Anytime</span>
+        <h3>Keep the fallback</h3>
+        <p>Teams can still ship a quick widget or pasted HTML from the CMS without a frontend release. The generic renderer shows it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Questions teams usually ask</h2>
+    <dl class="qa">
+      <div><dt>Does every CMS widget need an Angular implementation?</dt><dd>No. Unmapped types use the generic renderer. Watch out for one thing: the SDK's own fallback (<code>CustomNoComponent</code>) renders only in edit mode, so on the public site the section would be blank. Use a component map with a default instead.</dd></div>
+      <div><dt>Could someone switch on edit mode from the public site?</dt><dd>No. Edit mode only exists inside dotAdmin, which requires a login. The public instance can't be framed, and its proxy only returns published content.</dd></div>
+      <div><dt>Does marketing still need the back office?</dt><dd>Yes, and that's fine. UVE brings page editing closer to the page; workflow, SEO, approvals and creating new pages stay in dotCMS.</dd></div>
+      <div><dt>Can editors add new content and images in UVE?</dt><dd>Content inside a page: yes. Drag a type from the palette, fill the form, upload or change images there. A brand-new page (a news article, for example) is still created in the back office.</dd></div>
+      <div><dt>What does "Publish" in UVE publish?</dt><dd>The page: its layout and which contentlets it holds. A contentlet's text is published with its own workflow action. That lets regulated teams edit several sections, review them together and publish when approved.</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Implementation notes</h2>
+    <ul class="notes">
+      <li>Pin the <code>@dotcms/*</code> SDK packages to the dotCMS version you run (server 26.11.18-01 → SDK 26.11.18-1).</li>
+      <li>Proxy <code>/dA</code> and <code>/contentAsset</code> through the app: the browser never needs the dotCMS URL, and the same build works in every environment.</li>
+      <li>Give the preview instance its own hostname and restrict it at the network edge too; the headers above are the floor, not the ceiling.</li>
+      <li>Labels and helpers for editors (<code>*dotCMSShowWhen="UVE_MODE.EDIT"</code>) render only inside the editor and cost nothing on the public site.</li>
+    </ul>
+  </section>
+
+  <footer>Northpoint is a fictional company used for demonstration. Product data comes from a mock PIM. Prepared by the dotCMS Technical Account Management team.</footer>
+</div>
