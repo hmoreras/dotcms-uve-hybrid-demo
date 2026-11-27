@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "framework": { "name": "node", "version": "24" },
+  "framework": { "name": "express", "version": "5.1.0" },
   "routes": [{ "path": "/*", "target": { "kind": "Compute", "src": "default" } }],
   "computeResources": [{ "name": "default", "runtime": "nodejs24.x", "entrypoint": "pim-compute-entry.mjs" }]
 }
