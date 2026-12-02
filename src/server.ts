@@ -150,9 +150,12 @@ app.post('/data/page', async (req: express.Request, res: express.Response) => {
     const response = await getClient().page.get(url, safeParams);
     return res.json(response);
   } catch (error) {
+    // DotErrorPage carries the dotCMS status itself (404 for a page that doesn't exist); httpError is optional.
     if (error instanceof DotErrorPage) {
-      return res.status(error.httpError?.status ?? 500).json({ error: 'Page not available' });
+      const status = error.status || error.httpError?.status || 500;
+      return res.status(status).json({ error: status === 404 ? 'Page not found' : 'Page not available' });
     }
+    console.error(`[${ROLE}] /data/page failed:`, (error as Error).message);
     return res.status(500).json({ error: 'Page not available' });
   }
 });

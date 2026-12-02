@@ -237,6 +237,23 @@ function pimPreviewField() {
 /** row -> contentlets. `draft` = published first, then saved again without publishing. */
 const PAGES = [
   {
+    // The site root (/) resolves to /index; without it the home URL is a 404.
+    folder: '/',
+    url: 'index',
+    title: 'Northpoint',
+    rows: [
+      [{ type: 'DemoBanner', title: 'Valves, sensors and controls that last for decades', subtitle: 'Northpoint keeps water, energy and buildings running.', image: 'northpoint-hero.png' }],
+      [
+        {
+          type: 'DemoRichText',
+          widgetTitle: 'Home intro',
+          content: '<h2>Start here</h2><ul><li><a href="/about">About Northpoint</a>: who we are and how we build products with our customers.</li><li><a href="/products/sv-200-smart-valve">SV-200 Smart Valve</a>: product data comes live from our product system (PIM).</li></ul>',
+        },
+      ],
+      [{ type: 'DemoTextImageSection', widgetTitle: 'Featured product', title: 'Meet the SV-200 Smart Valve', description: '<p>Flow, pressure and valve position in real time, so maintenance teams fix issues before they become outages.</p>', image: 'northpoint-product.png', imageDirection: 'Right', ctaLabel: 'See the SV-200' }],
+    ],
+  },
+  {
     folder: '/',
     url: 'about',
     title: 'About Northpoint',
