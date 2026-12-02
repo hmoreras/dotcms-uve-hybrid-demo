@@ -1,4 +1,4 @@
-import { catchError, filter, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, filter, map, of, startWith, switchMap, EMPTY } from 'rxjs';
 
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
@@ -77,7 +77,9 @@ export class PageComponent implements OnInit {
             // but UVE still sends the draft through the editable page service.
             catchError((err) => {
               if (this.inEditor()) return of(null as unknown as DotCMSComposedPageResponse<PageResponse>);
-              throw err;
+              // Show the error but keep listening, so the menu can still take the visitor elsewhere.
+              this.showError(err);
+              return EMPTY;
             })
           )
         ),
@@ -86,13 +88,19 @@ export class PageComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        next: (response: DotCMSComposedPageResponse<PageResponse>) => this.pageAsset.set(response?.pageAsset),
-        error: (err) => {
-          const status = err instanceof HttpErrorResponse ? (err.status ?? 500) : 500;
-          const copy = ERROR_COPY[status as keyof typeof ERROR_COPY] ?? ERROR_COPY['default'];
-          this.error.set({ status, ...copy });
+        next: (response: DotCMSComposedPageResponse<PageResponse>) => {
+          this.error.set(null);
+          this.pageAsset.set(response?.pageAsset);
         },
+        error: (err) => this.showError(err),
       });
+  }
+
+  private showError(err: unknown) {
+    const status = err instanceof HttpErrorResponse ? (err.status ?? 500) : 500;
+    const copy = ERROR_COPY[status as keyof typeof ERROR_COPY] ?? ERROR_COPY['default'];
+    this.pageAsset.set(null);
+    this.error.set({ status, ...copy });
   }
 
   private inEditor(): boolean {

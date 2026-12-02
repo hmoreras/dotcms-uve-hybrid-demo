@@ -161,6 +161,37 @@ app.post('/data/page', async (req: express.Request, res: express.Response) => {
 });
 
 /**
+ * Top menu. The dotCMS Navigation API lists the published pages and folders marked "Show on Menu",
+ * so editors decide what appears in it. Same server-side token as /data/page; the browser only
+ * gets titles and links. Folders come back with the pages inside them.
+ */
+type NavLink = { title: string; href: string; children?: NavLink[] };
+app.get('/data/nav', async (_req, res) => {
+  try {
+    // REST call instead of client.nav.get(): the SDK doesn't send host_id, and without it dotCMS
+    // returns the default site's menu instead of this one.
+    const siteId = process.env['DOTCMS_SITE_ID'] ?? '';
+    const upstream = await fetch(`${DOTCMS_URL}/api/v1/nav/?depth=3&languageId=1&host_id=${encodeURIComponent(siteId)}`, {
+      headers: { Authorization: `Bearer ${process.env['DOTCMS_AUTH_TOKEN']}` },
+    });
+    if (!upstream.ok) throw new Error(`Navigation API ${upstream.status}`);
+    const root = (await upstream.json()).entity as { children?: { type: string; title: string; href: string; order?: number; children?: unknown[] }[] };
+    const toLink = (item: { type: string; title: string; href: string; children?: unknown[] }): NavLink | null => {
+      if (item.type !== 'folder') return { title: item.title, href: item.href.replace(/\/index$/, '/') };
+      const children = [...((item.children ?? []) as (typeof item & { order?: number })[])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map(toLink).filter((l): l is NavLink => !!l);
+      return children.length ? { title: item.title, href: children[0].href, children } : null;
+    };
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    // Editors set the order with "Sort Order" on each page or folder.
+    const byOrder = (a: { order?: number }, b: { order?: number }) => (a.order ?? 0) - (b.order ?? 0);
+    return res.json([...(root?.children ?? [])].sort(byOrder).map(toLink).filter(Boolean));
+  } catch (error) {
+    console.error(`[${ROLE}] /data/nav failed:`, (error as Error).message);
+    return res.json([]);
+  }
+});
+
+/**
  * Serve static files from /browser
  */
 app.use(

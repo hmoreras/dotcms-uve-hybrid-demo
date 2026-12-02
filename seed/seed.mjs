@@ -257,6 +257,7 @@ const PAGES = [
     folder: '/',
     url: 'about',
     title: 'About Northpoint',
+    menu: 1,
     rows: [
       [{ type: 'DemoBanner', title: 'About Northpoint', subtitle: 'Engineering the flow of everyday infrastructure since 1962.', image: 'northpoint-hero.png' }],
       [
@@ -286,6 +287,7 @@ const PAGES = [
     folder: '/products',
     url: 'sv-200-smart-valve',
     title: 'SV-200 Smart Valve',
+    menu: 1,
     rows: [
       [{ type: 'DemoBanner', title: 'SV-200 Smart Valve', subtitle: 'Connected flow control for buildings and utilities.', image: 'northpoint-product.png' }],
       [
@@ -508,7 +510,8 @@ async function ensurePages(siteId, containerId, templateId, images) {
           hostFolder: page.folder === '/' ? siteId : `${SITE_NAME}:${page.folder}`,
           template: templateId,
           cachettl: '0',
-          sortOrder: 0,
+          showOnMenu: !!page.menu,
+          sortOrder: page.menu ?? 0,
         })).identifier;
     done(`page ${pageId}`);
 
@@ -580,6 +583,86 @@ async function ensureUve(siteId) {
   const value = JSON.stringify({ config: [{ pattern: '(.*)', url: PREVIEW_URL }] });
   await api('POST', `/api/v1/apps/dotema-config-v2/${siteId}`, { configuration: { value, hidden: false } });
   done(`${SITE_NAME} -> ${PREVIEW_URL} (the preview instance; the public one is never framed)`);
+}
+
+// ---------------------------------------------------------------- menu
+
+const pagePath = (page) => `${page.folder === '/' ? '' : page.folder}/${page.url}`;
+const MENU_FOLDERS = [{ path: '/products', title: 'Products', order: 2 }];
+
+/**
+ * The app's top menu comes from the dotCMS Navigation API, which lists only published pages and
+ * folders marked "Show on Menu". Publishing a page also publishes the drafts on it (real
+ * container), so restoreDemoDrafts() puts the demo's drafts back right after.
+ */
+async function ensureMenu(siteId) {
+  step('Top menu (Navigation API: "Show on Menu")');
+  for (const f of MENU_FOLDERS) {
+    await api('PUT', '/api/v1/assets/folders', {
+      assetPath: `//${SITE_NAME}${f.path}/`,
+      data: { title: f.title, showOnMenu: true, sortOrder: f.order },
+    });
+    done(`folder ${f.path} on the menu (order ${f.order})`);
+  }
+  let published = false;
+  for (const page of PAGES.filter((p) => p.menu)) {
+    const live = (await api('GET', `/api/v1/page/json${pagePath(page)}?host_id=${siteId}&mode=LIVE`)).entity.page;
+    if (live.showOnMenu === true || live.showOnMenu === 'true') {
+      skip(`${pagePath(page)} already on the menu`);
+      continue;
+    }
+    await fire('PUBLISH', { identifier: live.identifier, showOnMenu: true, sortOrder: page.menu });
+    published = true;
+    done(`${pagePath(page)} on the menu (order ${page.menu})`);
+  }
+  return published;
+}
+
+/**
+ * Puts the demo's draft vs. live state back when something (a page publish) published the drafts.
+ * Live must hold the original text and working the draft, so: publish the original fields if live
+ * has something else, then save the draft on top. Safe to re-run.
+ */
+async function restoreDemoDrafts(siteId, containerId) {
+  step('Demo drafts (draft vs. live)');
+  for (const page of PAGES) {
+    const pageJson = (await api('GET', `/api/v1/page/json${pagePath(page)}?host_id=${siteId}&mode=WORKING`)).entity;
+    const slots = pageJson.containers?.[containerId]?.contentlets ?? {};
+    // Live versions straight from the Page API (not the search index, which can lag right after a publish).
+    const livePage = (await api('GET', `/api/v1/page/json${pagePath(page)}?host_id=${siteId}&mode=LIVE`)).entity;
+    const liveById = new Map(Object.values(livePage.containers?.[containerId]?.contentlets ?? {}).flat().map((x) => [x.identifier, x]));
+    const live = (identifier) => liveById.get(identifier);
+    for (const [i, row] of page.rows.entries()) {
+      const placed = slots[`uuid-${i + 1}`] ?? [];
+      for (const [j, item] of row.entries()) {
+        if (!item.draft && !item.onlyDraft) continue;
+        const c = placed[j];
+        const where = `${item.type} on ${pagePath(page)}`;
+        if (!c || c.contentType !== item.type) {
+          skip(`${pagePath(page)} row ${i + 1}: ${item.type} not where the seed put it, left alone`);
+          continue;
+        }
+        const liveVersion = live(c.identifier);
+        if (item.onlyDraft) {
+          if (liveVersion) {
+            await fire('UNPUBLISH', { identifier: c.identifier });
+            done(`${where} back to draft only`);
+          } else skip(`${where} still draft only`);
+          continue;
+        }
+        const keys = Object.keys(item.draft);
+        const original = Object.fromEntries(keys.map((k) => [k, item[k]]));
+        if (keys.some((k) => liveVersion?.[k] !== original[k])) {
+          await fire('PUBLISH', { identifier: c.identifier, ...original });
+          await fire('EDIT', { identifier: c.identifier, ...item.draft });
+          done(`${where}: original republished, draft saved on top (${keys.join(', ')})`);
+        } else if (keys.some((k) => c[k] !== item.draft[k])) {
+          await fire('EDIT', { identifier: c.identifier, ...item.draft });
+          done(`${where}: draft saved on top (${keys.join(', ')})`);
+        } else skip(`${where} still a draft`);
+      }
+    }
+  }
 }
 
 // ---------------------------------------------------------------- editorial team
@@ -771,6 +854,8 @@ const images = await ensureImages(siteId);
 const containerId = await ensureContainer(siteId);
 const templateId = await ensureTemplate(siteId, containerId);
 await ensurePages(siteId, containerId, templateId, images);
+await ensureMenu(siteId);
+await restoreDemoDrafts(siteId, containerId);
 await ensureReader(siteId);
 const roles = await ensureRoles(siteId);
 const workflowId = await ensureWorkflow(roles);

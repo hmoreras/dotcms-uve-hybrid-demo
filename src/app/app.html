@@ -1,6 +1,42 @@
 <header class="border-b border-slate-200 bg-white">
-  <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-    <a href="/" class="text-2xl font-semibold tracking-tight text-slate-900">Northpoint<span class="text-indigo-600">.</span><span class="ml-2 text-sm font-normal text-slate-500">UVE headless demo</span></a>
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-4">
+    <a routerLink="/" class="text-2xl font-semibold tracking-tight text-slate-900">Northpoint<span class="text-indigo-600">.</span><span class="ml-2 text-sm font-normal text-slate-500">UVE headless demo</span></a>
+
+    <!-- Menu from dotCMS: pages and folders marked "Show on Menu" (Navigation API). -->
+    @if (nav().length) {
+      <nav aria-label="Main" class="order-last w-full md:order-none md:w-auto md:flex-1">
+        <ul class="flex flex-wrap items-center gap-1 text-sm font-medium">
+          <li>
+            <a routerLink="/" routerLinkActive="bg-slate-100 text-slate-900" [routerLinkActiveOptions]="{ exact: true }"
+              class="block rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900">Home</a>
+          </li>
+          @for (item of nav(); track item.href) {
+            @if (item.children?.length) {
+              <li class="group relative">
+                <a [routerLink]="item.href" routerLinkActive="bg-slate-100 text-slate-900"
+                  class="flex items-center gap-1 rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                  {{ item.title }}<span aria-hidden="true" class="text-xs text-slate-400">▾</span>
+                </a>
+                <ul class="invisible absolute left-0 top-full z-20 min-w-56 rounded-md border border-slate-200 bg-white p-1 opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+                  @for (child of item.children; track child.href) {
+                    <li>
+                      <a [routerLink]="child.href" routerLinkActive="bg-slate-100 text-slate-900"
+                        class="block rounded px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900">{{ child.title }}</a>
+                    </li>
+                  }
+                </ul>
+              </li>
+            } @else {
+              <li>
+                <a [routerLink]="item.href" routerLinkActive="bg-slate-100 text-slate-900"
+                  class="block rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900">{{ item.title }}</a>
+              </li>
+            }
+          }
+        </ul>
+      </nav>
+    }
+
     @if (role(); as r) {
       <span class="rounded-full px-3 py-1 font-mono text-xs font-medium"
         [class]="r.role === 'preview' ? 'bg-amber-100 text-amber-900' : 'bg-indigo-100 text-indigo-900'">
