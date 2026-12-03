@@ -29,26 +29,26 @@ type PimProduct = {
   imports: [DotCMSShowWhenDirective, RendererBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="relative my-8 rounded-lg border border-slate-200 bg-white p-6">
+    <section class="relative my-10 rounded-2xl border border-line bg-surface p-6 shadow-sm md:p-8">
       <demo-renderer-badge *dotCMSShowWhen="UVE_MODE.EDIT" kind="angular" />
       <div *dotCMSShowWhen="UVE_MODE.EDIT"
-        class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-sky-50 px-4 py-3 text-sm text-sky-900">
+        class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent-strong">
         <span>Product data comes from the <strong>PIM</strong> (read-only here). In dotCMS you only choose the SKU: <code class="font-mono">{{ sku() }}</code></span>
-        <a class="rounded bg-sky-700 px-3 py-1.5 font-medium text-white hover:bg-sky-800" [href]="'/pim-mock/' + sku()" target="_blank" rel="noopener">Open in PIM ↗</a>
+        <a class="rounded-full bg-accent px-4 py-1.5 font-semibold text-white hover:bg-accent-strong" [href]="'/pim-mock/' + sku()" target="_blank" rel="noopener">Open in PIM ↗</a>
       </div>
       @if (product(); as p) {
-        <p class="text-xs uppercase tracking-wide text-slate-500">{{ p.segment }} · {{ p.category }}</p>
-        <h2 class="mt-1 text-2xl font-semibold text-slate-900">{{ p.name }}</h2>
-        <dl class="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
+        <p class="eyebrow text-muted">{{ p.segment }} · {{ p.category }}</p>
+        <h2 class="mt-2 text-3xl font-semibold text-ink">{{ p.name }}</h2>
+        <dl class="mt-6 grid gap-x-10 sm:grid-cols-2">
           @for (s of p.specs; track s.label) {
-            <div class="flex justify-between border-b border-slate-100 py-1.5 text-sm">
-              <dt class="text-slate-500">{{ s.label }}</dt><dd class="font-medium text-slate-900">{{ s.value }}</dd>
+            <div class="flex justify-between gap-4 border-b border-line py-2.5 text-sm">
+              <dt class="text-muted">{{ s.label }}</dt><dd class="text-right font-mono text-[0.8rem] font-medium text-ink">{{ s.value }}</dd>
             </div>
           }
         </dl>
-        @if (p.sustainability) { <p class="mt-4 text-sm text-emerald-700">♻ {{ p.sustainability }}</p> }
+        @if (p.sustainability) { <p class="mt-5 inline-flex rounded-full bg-accent-soft px-3 py-1 text-sm font-medium text-accent-strong">♻ {{ p.sustainability }}</p> }
       } @else {
-        <p class="text-sm text-slate-500">Product {{ sku() }} not found in the PIM.</p>
+        <p class="text-sm text-muted">Product {{ sku() }} not found in the PIM.</p>
       }
     </section>
   `,

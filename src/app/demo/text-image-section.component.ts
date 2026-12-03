@@ -17,17 +17,17 @@ import { RendererBadgeComponent } from './renderer-badge.component';
   template: `
     <div class="relative">
     <demo-renderer-badge *dotCMSShowWhen="UVE_MODE.EDIT" kind="angular" />
-    <section class="grid items-center gap-10 py-8 md:grid-cols-2">
+    <section class="grid items-center gap-10 py-10 md:grid-cols-2 md:gap-14">
       <div [class.md:order-2]="right()">
         @if (imageId(); as id) {
-          <img class="aspect-[4/3] w-full rounded-lg object-cover" [ngSrc]="id" width="900" height="675" alt="" />
+          <img class="aspect-[4/3] w-full rounded-2xl object-cover shadow-sm ring-1 ring-line" [ngSrc]="id" width="900" height="675" alt="" />
         }
       </div>
       <div>
-        <h3 class="text-2xl font-semibold text-slate-900">{{ contentlet().title }}</h3>
-        <div class="prose prose-slate mt-3" [innerHTML]="contentlet().description"></div>
+        <h3 class="text-3xl font-semibold leading-tight text-ink">{{ contentlet().title }}</h3>
+        <div class="prose mt-4" [innerHTML]="contentlet().description"></div>
         @if (contentlet().ctaLabel) {
-          <a class="mt-4 inline-block font-medium text-indigo-700 hover:underline" href="#">{{ contentlet().ctaLabel }} →</a>
+          <a class="mt-6 inline-flex items-center gap-1 rounded-full bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accent-strong" href="#">{{ contentlet().ctaLabel }} <span aria-hidden="true">→</span></a>
         }
       </div>
     </section>

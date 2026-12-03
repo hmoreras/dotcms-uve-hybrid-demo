@@ -23,12 +23,12 @@ import { RendererBadgeComponent } from './renderer-badge.component';
     <div class="relative">
       <demo-renderer-badge *dotCMSShowWhen="UVE_MODE.EDIT" kind="vtl" />
       @if (html()) {
-        <div class="prose prose-slate max-w-none" [innerHTML]="html()"></div>
+        <div class="prose max-w-none" [innerHTML]="html()"></div>
       } @else if (imageUrl(); as src) {
         <!-- An image dropped from the palette (dotAsset / image content): no code needed either. -->
-        <img class="w-full rounded-lg" [src]="src" [alt]="contentlet().title || ''" />
+        <img class="w-full rounded-2xl" [src]="src" [alt]="contentlet().title || ''" />
       } @else {
-        <div *dotCMSShowWhen="UVE_MODE.EDIT" class="rounded border border-dashed p-4 text-sm text-slate-500">
+        <div *dotCMSShowWhen="UVE_MODE.EDIT" class="rounded-xl border border-dashed border-line p-4 text-sm text-muted">
           {{ contentlet().contentType }}: no Angular component and no HTML yet (a VTL widget adds one line: $dotJSON.put("html", ...)).
         </div>
       }

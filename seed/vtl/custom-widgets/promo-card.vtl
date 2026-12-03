@@ -1,5 +1,6 @@
 ## Demo Promo Card: a promo banner. Has no Angular component on purpose (generic fallback).
+## The "text" field is read from $contentlet: $text is a dotCMS tool (translations) and would win.
 ## $dotJSON.put("html", ...) sends the HTML inside the Page API (widgetCodeJSON), so headless apps and UVE get it in one request.
-#define($html)<div style="display:flex;justify-content:space-between;align-items:center;gap:24px;padding:28px 32px;border-radius:12px;background:#4338ca;color:#fff"><div><p style="margin:0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.8">$!{eyebrow}</p><h3 style="margin:6px 0 4px;font-size:24px;color:#fff">$!{headline}</h3><p style="margin:0;opacity:.9">$!{text}</p></div>#if($UtilMethods.isSet($buttonLabel))<a href="#" style="white-space:nowrap;background:#fff;color:#4338ca;padding:10px 18px;border-radius:999px;font-weight:600;text-decoration:none">$!{buttonLabel}</a>#end</div>#end
+#define($html)<div class="vtl-promo"><div><p class="vtl-promo-eyebrow">$!{eyebrow}</p><h3>$!{headline}</h3><p>$!{contentlet.getStringProperty("text")}</p></div>#if($UtilMethods.isSet($buttonLabel))<a class="vtl-promo-button" href="#">$!{buttonLabel}</a>#end</div>#end
 #set($_ = $dotJSON.put("html", "$html"))
 $html

@@ -1,2 +1,91 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
+
+/*
+ * Northpoint theme. It lives only in this Angular app: dotCMS sends content (and, for VTL
+ * sections, HTML with semantic classes) and never knows how the site looks. UVE shows the app as
+ * it is, so editors see this theme while they edit. Change these tokens and the whole site,
+ * including the VTL sections, follows.
+ */
+@theme {
+  --color-ink: #0f1d2b;          /* navy ink: text, dark surfaces */
+  --color-ink-soft: #1f3448;
+  --color-muted: #5b6b7a;
+  --color-line: #d9e1e7;
+  --color-ground: #f3f6f8;       /* page background, cool grey */
+  --color-surface: #ffffff;
+  --color-accent: #0f7c8a;       /* water teal */
+  --color-accent-strong: #0a5f6a;
+  --color-accent-soft: #e2f1f2;
+  --color-signal: #f2a541;       /* safety amber, used sparingly */
+
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Source Sans 3", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-ground font-sans text-ink antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-display tracking-tight text-balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Rich text: CMS HTML inside Angular components and VTL sections reads with the theme. */
+.prose {
+  --tw-prose-body: var(--color-ink-soft);
+  --tw-prose-headings: var(--color-ink);
+  --tw-prose-links: var(--color-accent-strong);
+  --tw-prose-bold: var(--color-ink);
+  --tw-prose-bullets: var(--color-accent);
+  --tw-prose-quotes: var(--color-ink);
+  font-size: 1.0625rem;
+}
+.prose :where(a) { text-underline-offset: 3px; }
+
+/* Eyebrow label: small uppercase mono with an amber tick. */
+.eyebrow {
+  @apply inline-flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-[0.14em];
+}
+.eyebrow::before {
+  content: "";
+  width: 18px;
+  height: 2px;
+  background: var(--color-signal);
+}
+
+/* ---- VTL sections (rendered by dotCMS). They only carry semantic classes; the theme styles them. */
+.vtl-rich-text h2 { @apply mb-3 text-2xl font-semibold; }
+
+.vtl-tis { @apply my-4; }
+.vtl-tis img { @apply aspect-[4/3] object-cover shadow-sm; border-radius: 12px !important; }
+.vtl-tis h3 { @apply mt-0 text-2xl font-semibold text-ink; }
+.vtl-tis .cta {
+  @apply inline-flex items-center gap-1 rounded-full bg-accent px-4 py-2 font-semibold text-white no-underline hover:bg-accent-strong;
+}
+
+.vtl-promo {
+  @apply my-6 flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-ink px-8 py-7 text-white;
+  background-image: radial-gradient(120% 140% at 100% 0%, rgb(15 124 138 / 0.45), transparent 60%);
+}
+.vtl-promo .vtl-promo-eyebrow { @apply m-0 font-mono text-xs uppercase tracking-[0.14em] text-signal; }
+.vtl-promo h3 { @apply mt-1.5 mb-1 text-2xl font-semibold text-white; }
+.vtl-promo p { @apply m-0 text-white/80; }
+.vtl-promo .vtl-promo-button {
+  @apply whitespace-nowrap rounded-full bg-white px-5 py-2.5 font-semibold text-ink no-underline hover:bg-accent-soft;
+}
+
+/* Top menu link with an underline bar that turns teal on the current page. */
+.nav-link {
+  @apply relative block px-3 py-2 text-muted transition-colors hover:text-ink;
+}
+.nav-link::after {
+  content: "";
+  @apply absolute inset-x-3 -bottom-[17px] h-[3px] rounded-full bg-transparent;
+}

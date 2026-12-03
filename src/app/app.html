@@ -1,55 +1,84 @@
-<header class="border-b border-slate-200 bg-white">
-  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-4">
-    <a routerLink="/" class="text-2xl font-semibold tracking-tight text-slate-900">Northpoint<span class="text-indigo-600">.</span><span class="ml-2 text-sm font-normal text-slate-500">UVE headless demo</span></a>
+<!-- Utility bar: which instance this is (public or preview). -->
+<div class="bg-ink text-white/80">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
+    <span class="font-mono tracking-wide">Water · Energy · Buildings</span>
+    @if (role(); as r) {
+      <span class="rounded-full px-3 py-0.5 font-mono font-medium"
+        [class]="r.role === 'preview' ? 'bg-signal text-ink' : 'bg-white/10 text-white'">
+        {{ r.role === 'preview' ? 'PREVIEW instance · framed only by dotAdmin' : 'PUBLIC site · LIVE only' }}
+      </span>
+    }
+  </div>
+</div>
+
+<header class="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-10 gap-y-3 px-4 py-4">
+    <a routerLink="/" class="flex items-center gap-3" aria-label="Northpoint home">
+      <!-- Logo mark: a valve seen from above. -->
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="17" cy="17" r="15" fill="none" stroke="var(--color-ink)" stroke-width="3" />
+        <circle cx="17" cy="17" r="7" fill="var(--color-accent)" />
+        <rect x="15.5" y="1" width="3" height="9" rx="1.5" fill="var(--color-signal)" />
+      </svg>
+      <span class="font-display text-2xl font-bold tracking-tight text-ink">Northpoint</span>
+    </a>
 
     <!-- Menu from dotCMS: pages and folders marked "Show on Menu" (Navigation API). -->
     @if (nav().length) {
       <nav aria-label="Main" class="order-last w-full md:order-none md:w-auto md:flex-1">
-        <ul class="flex flex-wrap items-center gap-1 text-sm font-medium">
+        <ul class="flex flex-wrap items-center gap-1 font-display text-[0.95rem] font-medium">
           <li>
-            <a routerLink="/" routerLinkActive="bg-slate-100 text-slate-900" [routerLinkActiveOptions]="{ exact: true }"
-              class="block rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900">Home</a>
+            <a routerLink="/" routerLinkActive="!text-ink after:!bg-accent" [routerLinkActiveOptions]="{ exact: true }"
+              class="nav-link">Home</a>
           </li>
           @for (item of nav(); track item.href) {
             @if (item.children?.length) {
               <li class="group relative">
-                <a [routerLink]="item.href" routerLinkActive="bg-slate-100 text-slate-900"
-                  class="flex items-center gap-1 rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900">
-                  {{ item.title }}<span aria-hidden="true" class="text-xs text-slate-400">▾</span>
+                <a [routerLink]="item.href" routerLinkActive="!text-ink after:!bg-accent" class="nav-link">
+                  {{ item.title }}<span aria-hidden="true" class="ml-1 text-xs text-muted">▾</span>
                 </a>
-                <ul class="invisible absolute left-0 top-full z-20 min-w-56 rounded-md border border-slate-200 bg-white p-1 opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+                <ul class="invisible absolute left-0 top-full z-40 mt-1 min-w-60 rounded-xl border border-line bg-surface p-1.5 opacity-0 shadow-xl transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
                   @for (child of item.children; track child.href) {
                     <li>
-                      <a [routerLink]="child.href" routerLinkActive="bg-slate-100 text-slate-900"
-                        class="block rounded px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900">{{ child.title }}</a>
+                      <a [routerLink]="child.href" routerLinkActive="bg-accent-soft !text-accent-strong"
+                        class="block rounded-lg px-3 py-2 text-ink-soft hover:bg-ground">{{ child.title }}</a>
                     </li>
                   }
                 </ul>
               </li>
             } @else {
-              <li>
-                <a [routerLink]="item.href" routerLinkActive="bg-slate-100 text-slate-900"
-                  class="block rounded-md px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900">{{ item.title }}</a>
-              </li>
+              <li><a [routerLink]="item.href" routerLinkActive="!text-ink after:!bg-accent" class="nav-link">{{ item.title }}</a></li>
             }
           }
         </ul>
       </nav>
     }
-
-    @if (role(); as r) {
-      <span class="rounded-full px-3 py-1 font-mono text-xs font-medium"
-        [class]="r.role === 'preview' ? 'bg-amber-100 text-amber-900' : 'bg-indigo-100 text-indigo-900'">
-        {{ r.role === 'preview' ? 'PREVIEW instance · framed only by dotAdmin' : 'PUBLIC site · LIVE only' }}
-      </span>
-    }
   </div>
 </header>
 
-<main class="mx-auto my-8 max-w-6xl px-4">
+<main class="mx-auto max-w-6xl px-4 py-10">
   <router-outlet />
 </main>
 
-<footer class="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-  dotCMS demo with a fictional company (Northpoint). Content, products and images are sample data.
+<footer class="mt-16 bg-ink text-white/70">
+  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-3">
+    <div class="space-y-3">
+      <p class="font-display text-xl font-bold text-white">Northpoint</p>
+      <p class="max-w-xs text-sm">Valves, sensors and controls that keep water, energy and buildings running.</p>
+    </div>
+    <div>
+      <p class="eyebrow text-white/50">Explore</p>
+      <ul class="mt-3 space-y-2 text-sm">
+        <li><a routerLink="/" class="hover:text-white">Home</a></li>
+        @for (item of nav(); track item.href) {
+          <li><a [routerLink]="item.href" class="hover:text-white">{{ item.title }}</a></li>
+        }
+      </ul>
+    </div>
+    <div>
+      <p class="eyebrow text-white/50">About this demo</p>
+      <p class="mt-3 text-sm">Fictional company. Content and pages come from dotCMS; product data from a separate PIM.
+        <strong class="font-semibold text-white">The look is this Angular app's own theme</strong>: dotCMS sends content, not styles.</p>
+    </div>
+  </div>
 </footer>

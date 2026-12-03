@@ -20,29 +20,17 @@ export const ERROR_COPY: Record<number | 'default', { heading: string; body: str
     selector: 'app-error',
     imports: [RouterLink],
     template: `
-        <div class="bg-slate-100 min-h-dvh w-full flex justify-center items-center">
-            <section>
-                <div class="py-8 px-4 mx-auto max-w-5xl lg:py-16 lg:px-6">
-                    <div class="mx-auto max-w-2xl text-center">
-                        <h1 class="mb-4 text-7xl tracking-tight font-extrabold lg:text-9xl text-primary-600">
-                            {{ status() }}
-                        </h1>
-                        <p class="mb-4 text-3xl tracking-tight font-bold text-gray-900 md:text-4xl">
-                            {{ heading() }}
-                        </p>
-                        <p class="mb-4 text-lg font-light text-gray-500">
-                            {{ body() }}
-                        </p>
-                        <a
-                            routerLink="/"
-                            class="inline-flex text-white bg-purple-600 hover:bg-purple-800 focus:ring-4 focus:outline-hidden focus:ring-purple-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center my-4"
-                        >
-                            Return Home
-                        </a>
-                    </div>
-                </div>
-            </section>
-        </div>
+        <section class="flex min-h-[50vh] items-center justify-center rounded-2xl border border-line bg-surface px-6 py-16">
+            <div class="mx-auto max-w-xl text-center">
+                <p class="eyebrow justify-center text-muted">Error {{ status() }}</p>
+                <h1 class="mt-4 font-display text-7xl font-bold text-ink lg:text-8xl">{{ status() }}</h1>
+                <p class="mt-4 text-2xl font-semibold text-ink">{{ heading() }}</p>
+                <p class="mt-2 text-lg text-muted">{{ body() }}</p>
+                <a routerLink="/" class="mt-8 inline-flex rounded-full bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accent-strong">
+                    Return home
+                </a>
+            </div>
+        </section>
     `,
 })
 export class ErrorComponent {
