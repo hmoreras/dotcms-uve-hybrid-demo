@@ -13,7 +13,7 @@ Para clientes con un frontend propio que todavía renderiza parte del sitio con 
 | **Día 1 sin reescribir** | `?stage=day1`: todo menos el banner se pinta desde VTL dentro de Angular, y se edita igual en UVE |
 | **Migración por sección** | `DemoTextImageSection` existe como widget VTL **y** como componente Angular, con los mismos campos. El editor no nota el cambio |
 | **Widgets nuevos sin desplegar Angular** | `DemoPromoCard` no existe en Angular: se ve en el sitio y se edita en UVE. `DemoCustomHtml`: el marketer pega HTML |
-| **Datos externos (PIM) de solo lectura** | El producto: dotCMS guarda solo el SKU. El servidor del app llama a la **API REST del PIM** (:4300, JSON, con API key que el navegador nunca ve) y Angular pinta las specs. En el editor: aviso + "Open in PIM ↗". En el formulario: custom field "PIM preview" |
+| **Datos externos (PIM) de solo lectura** | El producto: dotCMS guarda solo el SKU. El servidor del app llama a la **API REST del PIM** (:4300, JSON, con API key que el navegador nunca ve) y Angular pinta las specs. En el editor: aviso de solo lectura. En el formulario: custom field "PIM preview" con el link **"Open in PIM"**. El botón no va en la página porque el iframe de UVE no tiene `allow-popups` (no puede abrir pestañas) |
 | **Etiquetas solo en edición** | `*dotCMSShowWhen="UVE_MODE.EDIT"`: "Angular component" (rojo) o "VTL section" (amarillo) |
 
 ## Borradores sembrados
@@ -31,6 +31,7 @@ Para clientes con un frontend propio que todavía renderiza parte del sitio con 
 | **"Hoy pedimos la página dos veces (JSON + render VTL)"** | Con `$dotJSON.put("html", …)` el HTML del widget llega en el mismo Page API. Una sola llamada y, en el editor, se ve el borrador de la sección VTL (con una segunda llamada se vería la versión publicada) |
 | **"Marketing igual necesita el back office"** | Sí, y está bien. UVE acerca la edición; workflow, SEO y la creación de páginas nuevas siguen en dotCMS |
 | **"No se pueden crear cosas nuevas desde el sitio"** | Contenido dentro de la página sí: se arrastra de la paleta, se llena y queda colocado. Una página nueva (por ejemplo una noticia) nace en el back office. Decirlo con honestidad |
+| **"¿Y el botón al PIM dentro de la página?"** | Desde UVE no se puede abrir una pestaña nueva: su iframe tiene `sandbox` sin `allow-popups` y el SDK no trae una acción para abrir URLs externas. El atajo vive en el formulario de la sección. Es feedback válido para producto |
 | **"Las imágenes"** | Desde el formulario del banner o la sección: subir o cambiar la imagen. Arrastrar un dotAsset a la página: el renderer genérico lo muestra sin código |
 
 ## Publicar: borradores y página
@@ -47,7 +48,7 @@ Para clientes con un frontend propio que todavía renderiza parte del sitio con 
 4. **Seguridad.** DevTools en :4100: no hay token en el HTML, header `frame-ancestors 'self'`, `logs/public.log` con `ignored params: mode`. Abrir la URL con `?mode=EDIT_MODE…` en :4102 fuera del editor.
 5. **Widget nuevo sin deploy.** Bajar hasta "Careers promo" (`DemoPromoCard`). En vivo: arrastrar **Demo Custom HTML**, pegar HTML (por ejemplo generado con IA) y guardar.
 6. **Contenido nuevo e imágenes.** Arrastrar un **Demo Text Image Section**, llenarlo y subir una imagen.
-7. **Producto con PIM.** Si preguntan cómo llegan los datos: mostrar el JSON de la API (`curl -H 'x-api-key: demo-pim-key' localhost:4300/api/products/NP-VALVE-200`) y `logs/pim.log` registrando cada llamada del app. Abrir `/products/sv-200-smart-valve` en el editor: specs de solo lectura, "Open in PIM ↗" y el formulario del placeholder con el "PIM preview".
+7. **Producto con PIM.** Si preguntan cómo llegan los datos: mostrar el JSON de la API (`curl -H 'x-api-key: demo-pim-key' localhost:4300/api/products/NP-VALVE-200`) y `logs/pim.log` registrando cada llamada del app. Abrir `/products/sv-200-smart-valve` en el editor: specs de solo lectura y, al editar la sección, el formulario del placeholder con el "PIM preview" y su link "Open in PIM".
 8. **Migración.** `?stage=day1` frente a la vista actual: *"migran sección por sección, cuando quieran"*.
 
 ## Verificado (2026-11-26, lab local)

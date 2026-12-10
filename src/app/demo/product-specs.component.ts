@@ -21,8 +21,8 @@ type PimProduct = {
 /**
  * Data-bound placeholder: dotCMS only holds a reference (the SKU). Angular replaces it
  * with data from the PIM, which dotCMS does not know about.
- * In the editor: the PIM data is shown read-only and there is a shortcut to the
- * PIM. No sync and no edit controls: product data is owned by the PIM.
+ * In the editor: the PIM data is shown read-only, and the shortcut to the PIM is in the
+ * section's edit form. No sync and no edit controls: product data is owned by the PIM.
  */
 @Component({
   selector: 'demo-product-specs',
@@ -34,7 +34,9 @@ type PimProduct = {
       <div *dotCMSShowWhen="UVE_MODE.EDIT"
         class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent-strong">
         <span>Product data comes from the <strong>PIM</strong> (read-only here). In dotCMS you only choose the SKU: <code class="font-mono">{{ sku() }}</code></span>
-        <a class="rounded-full bg-accent px-4 py-1.5 font-semibold text-white hover:bg-accent-strong" [href]="'/pim-mock/' + sku()" target="_blank" rel="noopener">Open in PIM ↗</a>
+        <!-- No link here: UVE's iframe sandbox has no allow-popups, so a new tab can't open from
+             the page. The "Open in PIM" link lives in this section's edit form (PIM preview field). -->
+        <span>To open it in the PIM, edit this section and use <strong>Open in PIM</strong>.</span>
       </div>
       @if (product(); as p) {
         <p class="eyebrow text-muted">{{ p.segment }} · {{ p.category }}</p>
